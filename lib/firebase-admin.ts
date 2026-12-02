@@ -7,6 +7,10 @@ import "server-only";
 import { cert, getApp, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
+// O Worker não tem o transporte gRPC. Sem isto o cliente tenta abrir um canal
+// nativo e quebra ao carregar o painel.
+process.env.FIRESTORE_PREFER_REST = "true";
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Variável de ambiente ausente: ${name}`);
