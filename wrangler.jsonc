@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cwbranding-site-nextjs",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // As variáveis continuam no dashboard. Sem isto, o deploy apaga o que está lá.
+  "keep_vars": true,
+  "workers_dev": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    { "pattern": "cwbranding.com.br", "custom_domain": true },
+    { "pattern": "www.cwbranding.com.br", "custom_domain": true }
+  ],
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "cwbranding-site-nextjs"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "cwbranding-site-nextjs-opennext-cache"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  }
+}
