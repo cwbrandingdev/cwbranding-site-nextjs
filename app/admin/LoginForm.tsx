@@ -12,6 +12,8 @@ const ERRORS: Record<string, string> = {
   "auth/user-disabled": "Este usuário está desativado.",
   "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos.",
   "auth/network-request-failed": "Sem conexão. Verifique sua internet.",
+  "auth/unauthorized-domain":
+    "Este domínio não está autorizado no Firebase. Em Authentication → Settings → Authorized domains, adicione www.cwbranding.com.br.",
   forbidden: "Este e-mail não tem acesso ao painel.",
   server: "Não foi possível entrar agora. Tente novamente.",
 };
@@ -42,7 +44,8 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig }) {
 
       if (!result.ok) {
         await signOut(auth);
-        setError(ERRORS[result.error]);
+        const base = ERRORS[result.error] ?? ERRORS.server;
+        setError(result.detail ? `${base} (${result.detail})` : base);
         return;
       }
       router.refresh();
