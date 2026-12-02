@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { logoutAdmin } from "./actions";
-import type { FirebaseWebConfig } from "@/lib/firebase";
+import type { FirebaseWebConfig } from "@/lib/firebase-types";
 
 export function LogoutButton({ firebase }: { firebase: FirebaseWebConfig }) {
   const router = useRouter();

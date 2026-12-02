@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { House } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
-import type { FirebaseWebConfig } from "@/lib/firebase";
+import type { FirebaseWebConfig } from "@/lib/firebase-types";
 
 type Tab = "leads" | "blog";
 

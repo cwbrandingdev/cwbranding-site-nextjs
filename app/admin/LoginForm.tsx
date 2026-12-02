@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { createAdminSession } from "./actions";
-import type { FirebaseWebConfig } from "@/lib/firebase";
+import type { FirebaseWebConfig } from "@/lib/firebase-types";
 
 const ERRORS: Record<string, string> = {
   "auth/invalid-credential": "E-mail ou senha incorretos.",

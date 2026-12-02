@@ -1,7 +1,6 @@
-import { Timestamp } from "firebase-admin/firestore";
 import { toSubmission } from "@/app/admin/submissions";
 import { isAuthorized } from "@/lib/crm-auth";
-import { adminDb } from "@/lib/firebase-admin";
+import { adminDb, Timestamp } from "@/lib/firestore-rest";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;

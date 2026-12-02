@@ -1,8 +1,7 @@
 // Leitura dos posts do blog no Firestore — SOMENTE servidor.
 import "server-only";
 import { cache } from "react";
-import type { DocumentSnapshot } from "firebase-admin/firestore";
-import { adminDb } from "./firebase-admin";
+import { adminDb, type DocumentSnapshot } from "./firestore-rest";
 import { emptyText, type Post, type PostText } from "@/app/blog/types";
 
 export const POSTS_COLLECTION = "posts";
@@ -16,17 +15,27 @@ function toText(value: unknown): PostText {
   };
 }
 
+function toIso(value: unknown) {
+  return value && typeof value === "object" && "toDate" in value
+    ? (value as { toDate(): Date }).toDate().toISOString()
+    : null;
+}
+
 function toPost(doc: DocumentSnapshot): Post {
   const d = doc.data() ?? {};
   return {
     slug: doc.id,
-    coverUrl: d.coverUrl ?? "",
+    coverUrl: typeof d.coverUrl === "string" ? d.coverUrl : "",
     // Posts antigos só têm coverUrl: viram um carrossel de uma foto.
-    images: Array.isArray(d.images) ? d.images : d.coverUrl ? [d.coverUrl] : [],
+    images: Array.isArray(d.images)
+      ? (d.images as string[])
+      : typeof d.coverUrl === "string" && d.coverUrl
+        ? [d.coverUrl]
+        : [],
     published: d.published === true,
     archived: d.archived === true,
-    createdAt: d.createdAt?.toDate().toISOString() ?? null,
-    updatedAt: d.updatedAt?.toDate().toISOString() ?? null,
+    createdAt: toIso(d.createdAt),
+    updatedAt: toIso(d.updatedAt),
     pt: toText(d.pt),
     en: toText(d.en),
   };

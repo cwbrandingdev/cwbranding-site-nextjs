@@ -2,7 +2,6 @@
 
 import { createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import type { Firestore } from "firebase-admin/firestore";
 import {
   CONTACT_FIELDS,
   HONEYPOT_FIELD,
@@ -12,6 +11,7 @@ import {
   type ContactValues,
 } from "../utils/contactForm";
 import { ID_PATTERN, VISITOR_COOKIE } from "../utils/tracking";
+import { adminDb, FieldValue, Timestamp } from "@/lib/firestore-rest";
 
 const RATE_LIMIT_MAX = 3;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -22,11 +22,8 @@ async function getClientIp() {
 }
 
 // Máx. RATE_LIMIT_MAX envios por IP na janela. Guarda só o hash do IP (LGPD).
-async function isRateLimited(
-  db: Firestore,
-  Timestamp: typeof import("firebase-admin/firestore").Timestamp,
-  ip: string,
-) {
+async function isRateLimited(ip: string) {
+  const db = adminDb();
   const ref = db
     .collection("rate_limits")
     .doc(createHash("sha256").update(ip).digest("hex"));
@@ -34,8 +31,8 @@ async function isRateLimited(
   return db.runTransaction(async (tx) => {
     const now = Date.now();
     const snap = await tx.get(ref);
-    const hits = ((snap.get("hits") as InstanceType<typeof Timestamp>[] | undefined) ?? []).filter(
-      (t) => now - t.toMillis() < RATE_LIMIT_WINDOW_MS,
+    const hits = ((snap.get("hits") as Timestamp[] | undefined) ?? []).filter(
+      (t) => t instanceof Timestamp && now - t.toMillis() < RATE_LIMIT_WINDOW_MS,
     );
     if (hits.length >= RATE_LIMIT_MAX) return true;
     tx.set(ref, { hits: [...hits, Timestamp.fromMillis(now)] });
@@ -60,15 +57,7 @@ export async function submitContact(
   }
 
   try {
-    // Import dinâmico: se o Firebase falhar ao carregar, cai no catch e o
-    // visitante vê a mensagem de erro do formulário, não a tela de erro do Next.
-    const [{ adminDb }, { FieldValue, Timestamp }] = await Promise.all([
-      import("@/lib/firebase-admin"),
-      import("firebase-admin/firestore"),
-    ]);
-    const db = adminDb();
-
-    if (await isRateLimited(db, Timestamp, await getClientIp())) {
+    if (await isRateLimited(await getClientIp())) {
       return { status: "error", reason: "rateLimit" };
     }
 
@@ -76,7 +65,7 @@ export async function submitContact(
     // Liga o lead às páginas que ele visitou: ver /api/leads/<id>/jornada.
     const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value ?? "";
 
-    await db.collection("contact_submissions").add({
+    await adminDb().collection("contact_submissions").add({
       ...values,
       phone: onlyDigits(values.phone),
       email: values.email.toLowerCase(),

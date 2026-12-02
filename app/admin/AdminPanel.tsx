@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { getRealtimeToken } from "./actions";
-import type { FirebaseWebConfig } from "@/lib/firebase";
+import type { FirebaseWebConfig } from "@/lib/firebase-types";
 import { MAX_ROWS, toSubmission, type Submission } from "./submissions";
 import {
   EmailLink,

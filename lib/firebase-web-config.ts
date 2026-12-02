@@ -1,7 +1,7 @@
 // Lido no pedido, com as variáveis do Worker. Acesso por nome dinâmico de
 // propósito: process.env.NEXT_PUBLIC_* direto é trocado no next build.
 import "server-only";
-import type { FirebaseWebConfig } from "./firebase";
+import type { FirebaseWebConfig } from "./firebase-types";
 
 function readEnv(name: string): string | undefined {
   const env = process.env;

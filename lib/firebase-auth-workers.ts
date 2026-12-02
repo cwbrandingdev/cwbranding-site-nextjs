@@ -1,5 +1,4 @@
-// Auth do Admin no Cloudflare Worker. O firebase-admin/auth usa https do Node
-// e falha aqui; este módulo fala com a API do Google via fetch + Web Crypto.
+// Auth do Admin no Cloudflare Worker via fetch + Web Crypto.
 import "server-only";
 import {
   SignJWT,
@@ -10,6 +9,10 @@ import {
   jwtVerify,
   type JWTPayload,
 } from "jose";
+import {
+  getGoogleAccessToken,
+  getServiceAccount,
+} from "./google-access-token";
 
 const ID_TOKEN_JWKS = createRemoteJWKSet(
   new URL(
@@ -20,80 +23,8 @@ const ID_TOKEN_JWKS = createRemoteJWKSet(
 const SESSION_KEYS_URL =
   "https://www.googleapis.com/identitytoolkit/v3/relyingparty/publicKeys";
 
-type ServiceAccount = {
-  projectId: string;
-  clientEmail: string;
-  privateKey: string;
-};
-
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Variável de ambiente ausente: ${name}`);
-  return value;
-}
-
-function getServiceAccount(): ServiceAccount {
-  return {
-    projectId: requireEnv("FIREBASE_PROJECT_ID"),
-    clientEmail: requireEnv("FIREBASE_CLIENT_EMAIL"),
-    privateKey: requireEnv("FIREBASE_PRIVATE_KEY").replace(/\\n/g, "\n"),
-  };
-}
-
 async function getPrivateKey() {
   return importPKCS8(getServiceAccount().privateKey, "RS256");
-}
-
-let cachedAccessToken: { value: string; expiresAt: number } | null = null;
-
-async function getAccessToken(): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  if (cachedAccessToken && cachedAccessToken.expiresAt > now + 60) {
-    return cachedAccessToken.value;
-  }
-
-  const { clientEmail } = getServiceAccount();
-  const key = await getPrivateKey();
-  const assertion = await new SignJWT({
-    scope: [
-      "https://www.googleapis.com/auth/cloud-platform",
-      "https://www.googleapis.com/auth/identitytoolkit",
-      "https://www.googleapis.com/auth/firebase",
-    ].join(" "),
-  })
-    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
-    .setIssuer(clientEmail)
-    .setSubject(clientEmail)
-    .setAudience("https://oauth2.googleapis.com/token")
-    .setIssuedAt(now)
-    .setExpirationTime(now + 3600)
-    .sign(key);
-
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion,
-    }),
-  });
-  const data = (await res.json()) as {
-    access_token?: string;
-    expires_in?: number;
-    error?: string;
-    error_description?: string;
-  };
-  if (!res.ok || !data.access_token) {
-    throw new Error(
-      `Falha ao obter token Google: ${data.error_description || data.error || res.status}`,
-    );
-  }
-
-  cachedAccessToken = {
-    value: data.access_token,
-    expiresAt: now + (data.expires_in ?? 3600),
-  };
-  return data.access_token;
 }
 
 export type VerifiedAdminToken = {
@@ -132,7 +63,7 @@ export async function createSessionCookie(
   expiresInMs: number,
 ): Promise<string> {
   const { projectId } = getServiceAccount();
-  const accessToken = await getAccessToken();
+  const accessToken = await getGoogleAccessToken();
   const res = await fetch(
     `https://identitytoolkit.googleapis.com/v1/projects/${projectId}:createSessionCookie`,
     {
@@ -202,7 +133,7 @@ export async function createCustomToken(
 
 export async function revokeRefreshTokens(uid: string): Promise<void> {
   const { projectId } = getServiceAccount();
-  const accessToken = await getAccessToken();
+  const accessToken = await getGoogleAccessToken();
   const res = await fetch(
     `https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:update`,
     {

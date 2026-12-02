@@ -2,9 +2,8 @@
 
 // Ações do blog no painel. Todas conferem a sessão do admin antes de fazer qualquer coisa.
 import { revalidatePath } from "next/cache";
-import { FieldValue } from "firebase-admin/firestore";
 import { verifyAdminSession } from "@/lib/admin-session";
-import { adminDb } from "@/lib/firebase-admin";
+import { adminDb, FieldValue } from "@/lib/firestore-rest";
 import { POSTS_COLLECTION } from "@/lib/posts";
 import { IMAGE_WIDTHS, optimizeImage } from "../blog/optimizeImage";
 import type { PostText } from "../blog/types";

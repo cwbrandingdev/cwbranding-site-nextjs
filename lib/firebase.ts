@@ -1,19 +1,14 @@
+"use client";
+
 // Firebase Web SDK (navegador). A configuração chega do servidor em cada
 // pedido — ver lib/firebase-web-config.ts. Não leia NEXT_PUBLIC_ aqui:
 // o next build gravaria o valor (vazio, no deploy) dentro do JavaScript.
 import { getApp, getApps, initializeApp, type FirebaseOptions } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import type { FirebaseWebConfig } from "./firebase-types";
 
-export type FirebaseWebConfig = {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  storageBucket: string;
-  messagingSenderId: string;
-  appId: string;
-  measurementId?: string;
-};
+export type { FirebaseWebConfig } from "./firebase-types";
 
 function init(config: FirebaseWebConfig) {
   if (getApps().length) return getApp();

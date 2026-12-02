@@ -3,9 +3,8 @@
 // o horário, o tempo na página e (na 1ª página da sessão) a origem.
 // O formulário de contato guarda o visitorId do lead, e assim as visitas se ligam a ele.
 import "server-only";
-import { FieldValue, type Timestamp } from "firebase-admin/firestore";
 import { ID_PATTERN, type TrackEvent, type TrafficSource } from "@/app/utils/tracking";
-import { adminDb } from "./firebase-admin";
+import { adminDb, FieldValue, type Timestamp } from "./firestore-rest";
 
 const PAGEVIEWS = "pageviews";
 const SUBMISSIONS = "contact_submissions";
@@ -60,15 +59,21 @@ export async function recordEvent(event: TrackEvent) {
 
   if (event.type === "view") {
     // create: se o mesmo evento chegar duas vezes, o segundo falha e é ignorado.
-    await ref.create({
-      visitorId: event.visitorId,
-      sessionId: event.sessionId,
-      path: event.path,
-      device: event.device,
-      source: event.source ?? null,
-      startedAt: FieldValue.serverTimestamp(),
-      seconds: 0,
-    });
+    try {
+      await ref.create({
+        visitorId: event.visitorId,
+        sessionId: event.sessionId,
+        path: event.path,
+        device: event.device,
+        source: event.source ?? null,
+        startedAt: FieldValue.serverTimestamp(),
+        seconds: 0,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/already exists|ALREADY_EXISTS|409/i.test(message)) return;
+      throw error;
+    }
     return;
   }
 
@@ -104,15 +109,15 @@ type PageView = {
   seconds: number;
 };
 
-function toPageView(data: FirebaseFirestore.DocumentData): PageView {
+function toPageView(data: Record<string, unknown>): PageView {
   return {
-    visitorId: data.visitorId,
-    sessionId: data.sessionId,
-    path: data.path,
-    device: data.device,
-    source: data.source ?? null,
+    visitorId: String(data.visitorId ?? ""),
+    sessionId: String(data.sessionId ?? ""),
+    path: String(data.path ?? ""),
+    device: String(data.device ?? ""),
+    source: (data.source as TrafficSource | null) ?? null,
     startedAt: toIso(data.startedAt),
-    seconds: data.seconds ?? 0,
+    seconds: Number(data.seconds ?? 0),
   };
 }
 
@@ -135,7 +140,7 @@ export async function getLeadJourney(leadId: string) {
   const pageViews: PageView[] = [];
   for (let i = 0; i < visitorIds.length; i += 30) {
     const snap = await db.collection(PAGEVIEWS).where("visitorId", "in", visitorIds.slice(i, i + 30)).get();
-    pageViews.push(...snap.docs.map((doc) => toPageView(doc.data())));
+    pageViews.push(...snap.docs.map((doc) => toPageView(doc.data() ?? {})));
   }
   pageViews.sort((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? ""));
 
@@ -182,7 +187,7 @@ export async function getSummary(from: Date, to: Date) {
       .get(),
     db.collection(SUBMISSIONS).where("createdAt", ">=", from).where("createdAt", "<", to).count().get(),
   ]);
-  const pageViews = snap.docs.map((doc) => toPageView(doc.data()));
+  const pageViews = snap.docs.map((doc) => toPageView(doc.data() ?? {}));
 
   const visitors = new Set(pageViews.map((view) => view.visitorId)).size;
   const sessions = new Set(pageViews.map((view) => view.sessionId)).size;
