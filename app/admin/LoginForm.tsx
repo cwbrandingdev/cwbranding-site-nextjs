@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { createAdminSession } from "./actions";
+import type { FirebaseWebConfig } from "@/lib/firebase";
 
 const ERRORS: Record<string, string> = {
   "auth/invalid-credential": "E-mail ou senha incorretos.",
@@ -18,7 +19,7 @@ const ERRORS: Record<string, string> = {
 const fieldClass =
   "h-[42px] w-full rounded-xl border border-white/10 bg-[#003533]/70 px-4 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-[#E8C39E]/70";
 
-export function LoginForm() {
+export function LoginForm({ firebase }: { firebase: FirebaseWebConfig }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,10 +32,11 @@ export function LoginForm() {
     setError(null);
 
     try {
-      const [{ auth }, { signInWithEmailAndPassword, signOut }] = await Promise.all([
+      const [{ getClientAuth }, { signInWithEmailAndPassword, signOut }] = await Promise.all([
         import("@/lib/firebase"),
         import("firebase/auth"),
       ]);
+      const auth = getClientAuth(firebase);
       const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
       const result = await createAdminSession(await user.getIdToken());
 

@@ -4,13 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { House } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
+import type { FirebaseWebConfig } from "@/lib/firebase";
 
 type Tab = "leads" | "blog";
 
 // Abas do painel. As duas ficam montadas (só escondidas) para os leads
 // continuarem chegando em tempo real enquanto você mexe no blog.
 // À direita: voltar para o site e sair, visíveis nas duas abas.
-export function AdminTabs({ leads, blog }: { leads: React.ReactNode; blog: React.ReactNode }) {
+export function AdminTabs({
+  leads,
+  blog,
+  firebase,
+}: {
+  leads: React.ReactNode;
+  blog: React.ReactNode;
+  firebase: FirebaseWebConfig;
+}) {
   const [tab, setTab] = useState<Tab>("leads");
 
   const tabClass = (name: Tab) =>
@@ -38,7 +47,7 @@ export function AdminTabs({ leads, blog }: { leads: React.ReactNode; blog: React
             <House className="size-3.5" />
             Voltar para o site
           </Link>
-          <LogoutButton />
+          <LogoutButton firebase={firebase} />
         </div>
       </div>
 

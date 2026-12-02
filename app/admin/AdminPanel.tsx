@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { getRealtimeToken } from "./actions";
+import type { FirebaseWebConfig } from "@/lib/firebase";
 import { MAX_ROWS, toSubmission, type Submission } from "./submissions";
 import {
   EmailLink,
@@ -88,7 +89,15 @@ const STATUS_DOT: Record<LiveStatus, string> = {
   offline: "bg-red-400",
 };
 
-export function AdminPanel({ email, initial }: { email: string; initial: Submission[] }) {
+export function AdminPanel({
+  email,
+  initial,
+  firebase,
+}: {
+  email: string;
+  initial: Submission[];
+  firebase: FirebaseWebConfig;
+}) {
   const [rows, setRows] = useState(initial);
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
@@ -104,11 +113,13 @@ export function AdminPanel({ email, initial }: { email: string; initial: Submiss
         const token = await getRealtimeToken();
         if (!token) throw new Error("sem token");
 
-        const [{ auth, db }, { signInWithCustomToken }, fs] = await Promise.all([
+        const [{ getClientAuth, getClientDb }, { signInWithCustomToken }, fs] = await Promise.all([
           import("@/lib/firebase"),
           import("firebase/auth"),
           import("firebase/firestore"),
         ]);
+        const auth = getClientAuth(firebase);
+        const db = getClientDb(firebase);
         await signInWithCustomToken(auth, token);
         if (cancelled) return;
 
@@ -147,7 +158,7 @@ export function AdminPanel({ email, initial }: { email: string; initial: Submiss
       cancelled = true;
       unsubscribe?.();
     };
-  }, []);
+  }, [firebase]);
 
   return (
     <div className="min-h-screen bg-[#032826] px-4 py-8 text-white sm:px-8">

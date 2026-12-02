@@ -7,6 +7,7 @@ import { getAllPosts } from "@/lib/posts";
 import { AdminPanel } from "./AdminPanel";
 import { AdminTabs } from "./AdminTabs";
 import { BlogManager } from "./BlogManager";
+import { getFirebaseWebConfig } from "@/lib/firebase-web-config";
 import { LoginForm } from "./LoginForm";
 import { MAX_ROWS, toSubmission, type Submission } from "./submissions";
 
@@ -28,13 +29,15 @@ async function getSubmissions(): Promise<Submission[]> {
 
 export default async function AdminPage() {
   const session = await verifyAdminSession();
-  if (!session) return <LoginForm />;
+  const firebase = getFirebaseWebConfig();
+  if (!session) return <LoginForm firebase={firebase} />;
 
   const [submissions, posts] = await Promise.all([getSubmissions(), getAllPosts()]);
 
   return (
     <AdminTabs
-      leads={<AdminPanel email={session.email} initial={submissions} />}
+      firebase={firebase}
+      leads={<AdminPanel email={session.email} initial={submissions} firebase={firebase} />}
       blog={<BlogManager posts={posts} />}
     />
   );
