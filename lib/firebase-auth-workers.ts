@@ -80,10 +80,14 @@ export async function createSessionCookie(
   );
   const data = (await res.json()) as {
     sessionCookie?: string;
-    error?: { message?: string };
+    error?: { message?: string; status?: string };
   };
   if (!res.ok || !data.sessionCookie) {
-    throw new Error(data.error?.message || `createSessionCookie HTTP ${res.status}`);
+    throw new Error(
+      data.error?.message ||
+        data.error?.status ||
+        `createSessionCookie HTTP ${res.status}`,
+    );
   }
   return data.sessionCookie;
 }

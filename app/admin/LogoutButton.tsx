@@ -3,7 +3,6 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { logoutAdmin } from "./actions";
 import type { FirebaseWebConfig } from "@/lib/firebase-types";
 
 export function LogoutButton({ firebase }: { firebase: FirebaseWebConfig }) {
@@ -16,7 +15,7 @@ export function LogoutButton({ firebase }: { firebase: FirebaseWebConfig }) {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          await logoutAdmin();
+          await fetch("/api/admin/session", { method: "DELETE" }).catch(() => {});
           const [{ getClientAuth }, { signOut }] = await Promise.all([
             import("@/lib/firebase"),
             import("firebase/auth"),

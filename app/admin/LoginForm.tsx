@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { createAdminSession } from "./actions";
 import type { FirebaseWebConfig } from "@/lib/firebase-types";
 
 const ERRORS: Record<string, string> = {
@@ -20,6 +19,10 @@ const ERRORS: Record<string, string> = {
 
 const fieldClass =
   "h-[42px] w-full rounded-xl border border-white/10 bg-[#003533]/70 px-4 text-sm text-white placeholder:text-white/40 outline-none transition-colors focus:border-[#E8C39E]/70";
+
+type SessionResponse =
+  | { ok: true }
+  | { ok: false; error?: string; detail?: string };
 
 export function LoginForm({ firebase }: { firebase: FirebaseWebConfig }) {
   const router = useRouter();
@@ -40,18 +43,38 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig }) {
       ]);
       const auth = getClientAuth(firebase);
       const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const result = await createAdminSession(await user.getIdToken());
+      const idToken = await user.getIdToken();
 
-      if (!result.ok) {
+      const res = await fetch("/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+
+      let result: SessionResponse;
+      try {
+        result = (await res.json()) as SessionResponse;
+      } catch {
         await signOut(auth);
-        const base = ERRORS[result.error] ?? ERRORS.server;
-        setError(result.detail ? `${base} (${result.detail})` : base);
+        setError(`${ERRORS.server} (sessao-http-${res.status})`);
         return;
       }
+
+      if (!res.ok || !result.ok) {
+        await signOut(auth);
+        const code = !result.ok && result.error ? result.error : "server";
+        const base = ERRORS[code] ?? ERRORS.server;
+        const detail = !result.ok ? result.detail : `http-${res.status}`;
+        setError(detail ? `${base} (${detail})` : base);
+        return;
+      }
+
       router.refresh();
     } catch (err) {
       const code = (err as { code?: string }).code ?? "server";
-      setError(ERRORS[code] ?? ERRORS.server);
+      const message = err instanceof Error ? err.message.slice(0, 180) : "";
+      const base = ERRORS[code] ?? ERRORS.server;
+      setError(message && code === "server" ? `${base} (${message})` : base);
     } finally {
       setPending(false);
     }
@@ -105,7 +128,7 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig }) {
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="wrap-break-word text-sm text-red-300">
             {error}
           </p>
         )}

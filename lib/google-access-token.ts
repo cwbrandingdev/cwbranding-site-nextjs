@@ -13,10 +13,20 @@ export function getFirebaseProjectId() {
 }
 
 export function getServiceAccount() {
+  const privateKey = requireEnv("FIREBASE_PRIVATE_KEY")
+    .replace(/\\n/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .trim();
+  // Aspas acidentais no painel da Cloudflare quebram o PKCS8.
+  const unquoted =
+    (privateKey.startsWith('"') && privateKey.endsWith('"')) ||
+    (privateKey.startsWith("'") && privateKey.endsWith("'"))
+      ? privateKey.slice(1, -1).replace(/\\n/g, "\n")
+      : privateKey;
   return {
     projectId: requireEnv("FIREBASE_PROJECT_ID"),
     clientEmail: requireEnv("FIREBASE_CLIENT_EMAIL"),
-    privateKey: requireEnv("FIREBASE_PRIVATE_KEY").replace(/\\n/g, "\n"),
+    privateKey: unquoted,
   };
 }
 

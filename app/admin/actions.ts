@@ -3,50 +3,33 @@
 import { cookies } from "next/headers";
 import {
   ADMIN_SESSION_COOKIE,
-  ADMIN_SESSION_MAX_AGE_MS,
-  isAllowedAdmin,
   verifyAdminSession,
 } from "@/lib/admin-session";
 import {
+  buildAdminSession,
+  sessionCookieOptions,
+  type LoginResult as BuildResult,
+} from "@/lib/create-admin-session";
+import {
   createCustomToken,
-  createSessionCookie,
   revokeRefreshTokens,
-  verifyIdToken,
 } from "@/lib/firebase-auth-workers";
 
 export type LoginResult =
   | { ok: true }
   | { ok: false; error: "forbidden" | "server"; detail?: string };
 
-// Recebe o ID token do login feito no navegador e cria o session cookie.
+// Mantido por compatibilidade; o login do painel usa POST /api/admin/session.
 export async function createAdminSession(idToken: string): Promise<LoginResult> {
-  try {
-    const decoded = await verifyIdToken(idToken);
+  const result: BuildResult = await buildAdminSession(idToken);
+  if (!result.ok) return result;
 
-    if (!isAllowedAdmin(decoded.email)) return { ok: false, error: "forbidden" };
-
-    // Só aceita login recente (recomendação do Firebase para session cookies).
-    if (Date.now() / 1000 - decoded.auth_time > 5 * 60) {
-      return { ok: false, error: "server", detail: "login-expirado" };
-    }
-
-    const sessionCookie = await createSessionCookie(idToken, ADMIN_SESSION_MAX_AGE_MS);
-
-    (await cookies()).set(ADMIN_SESSION_COOKIE, sessionCookie, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: ADMIN_SESSION_MAX_AGE_MS / 1000,
-    });
-
-    return { ok: true };
-  } catch (error) {
-    console.error("[admin] falha no login:", error);
-    const detail =
-      error instanceof Error ? error.message.slice(0, 180) : "erro-desconhecido";
-    return { ok: false, error: "server", detail };
-  }
+  (await cookies()).set(
+    ADMIN_SESSION_COOKIE,
+    result.sessionCookie,
+    sessionCookieOptions(result.maxAge),
+  );
+  return { ok: true };
 }
 
 // Token para o navegador ler contact_submissions em tempo real.
