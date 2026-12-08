@@ -3,7 +3,6 @@
 import React from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { contact } from "../utils/contact";
-import { PromoPricingBanner } from "./PromoPopup";
 
 export default function PricingSection() {
   const { t, language } = useLanguage();
@@ -40,13 +39,6 @@ export default function PricingSection() {
                     : "bg-white text-[#004d4c]"
                 }`}
               >
-                {/* Selo de promoção (ex.: Black November) */}
-                {"promo" in plan && plan.promo && (
-                  <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#004d4c] px-4 py-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#E8C39E] ring-2 ring-[#E8C39E]">
-                    {plan.promo}
-                  </span>
-                )}
-
                 <div>
                   <span className="text-xs uppercase tracking-widest text-[#E8C39E] font-medium">
                     {plan.tagline}
@@ -99,17 +91,6 @@ export default function PricingSection() {
                 </div>
 
                 <div>
-                  <div className="mb-6">
-                    {/* Preço antigo riscado ("De R$ 7.999") quando o plano está em promoção */}
-                    {"oldPrice" in plan && plan.oldPrice && (
-                      <p
-                        className={`mb-1 text-sm ${
-                          highlighted ? "text-white/60" : "text-[#004d4c]/60"
-                        }`}
-                      ></p>
-                    )}
-                  </div>
-
                   <a
                     href={contact.whatsapp}
                     target="_blank"
@@ -127,8 +108,6 @@ export default function PricingSection() {
             );
           })}
         </div>
-
-        {/* Black November (ver components/PromoPopup.tsx). */}
       </div>
     </section>
   );
