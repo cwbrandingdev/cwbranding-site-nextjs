@@ -43,8 +43,6 @@
     "typescript": "^5"
   },
   "overrides": {
-    "@opennextjs/aws": {
-      "diff": "9.0.0"
-    }
+    "diff": "9.0.0"
   }
 }
