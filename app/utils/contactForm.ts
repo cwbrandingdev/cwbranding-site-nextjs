@@ -57,7 +57,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const onlyDigits = (value: string) => value.replace(/\D/g, "");
 
-// (41) 99625-0984 — aceita fixo (10 dígitos) e celular (11).
+// (41) 98434-3715 — aceita fixo (10 dígitos) e celular (11).
 export function formatPhone(value: string) {
   const d = onlyDigits(value).slice(0, 11);
   if (d.length <= 2) return d.length ? `(${d}` : "";
